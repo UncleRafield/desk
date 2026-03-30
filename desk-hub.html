@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Desk Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #F7F5F0;
+    --surface:   #FFFFFF;
+    --border:    rgba(0,0,0,0.09);
+    --border-md: rgba(0,0,0,0.14);
+    --text:      #1A1A1A;
+    --muted:     #888880;
+    --hint:      #BBBBB5;
+    --ali:       #534AB7;
+    --ali-bg:    #EEEDFE;
+    --ali-text:  #3C3489;
+    --sis:       #0F6E56;
+    --sis-bg:    #E1F5EE;
+    --sis-text:  #085041;
+    --accent:    #534AB7;
+    --radius:    14px;
+    --radius-sm: 8px;
+  }
+
+  body.night {
+    --bg:        #141414;
+    --surface:   #1E1E1E;
+    --border:    rgba(255,255,255,0.08);
+    --border-md: rgba(255,255,255,0.14);
+    --text:      #F0EEE8;
+    --muted:     #888880;
+    --hint:      #444440;
+    --ali-bg:    #26215C;
+    --ali-text:  #CECBF6;
+    --sis-bg:    #04342C;
+    --sis-text:  #9FE1CB;
+    --accent:    #AFA9EC;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    transition: background 0.6s, color 0.6s;
+    overflow: hidden;
+  }
+
+  #app {
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 280px 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  /* ── Card base ── */
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: background 0.6s, border-color 0.6s;
+    overflow: hidden;
+  }
+
+  .label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* ── Clock / Date ── */
+  #clock-card {
+    grid-column: 1 / 2;
+    grid-row: 1 / 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 22px 24px;
+  }
+
+  #time {
+    font-family: 'DM Mono', monospace;
+    font-size: 52px;
+    font-weight: 300;
+    letter-spacing: -2px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  #date-str {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 400;
+  }
+
+  /* ── Weather ── */
+  #weather-card {
+    grid-column: 2 / 3;
+    grid-row: 1 / 2;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #w-icon {
+    font-size: 44px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  #w-info {}
+
+  #w-temp {
+    font-size: 36px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  #w-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  #w-extra {
+    font-size: 12px;
+    color: var(--hint);
+    margin-top: 2px;
+  }
+
+  /* ── Greeting ── */
+  #greeting-card {
+    grid-column: 3 / 4;
+    grid-row: 1 / 2;
+    display: flex;
+    align-items: center;
+  }
+
+  #greeting-text {
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  #greeting-text span {
+    font-weight: 500;
+  }
+
+  /* ── Task cards ── */
+  #ali-card   { grid-column: 1 / 2; grid-row: 2 / 3; display: flex; flex-direction: column; }
+  #sis-card   { grid-column: 2 / 3; grid-row: 2 / 3; display: flex; flex-direction: column; }
+
+  .task-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .owner-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 99px;
+  }
+
+  .badge-ali { background: var(--ali-bg); color: var(--ali-text); }
+  .badge-sis { background: var(--sis-bg); color: var(--sis-text); }
+
+  .task-count {
+    font-size: 11px;
+    color: var(--hint);
+    margin-left: auto;
+  }
+
+  .task-input-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .task-input {
+    flex: 1;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 7px 11px;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, background 0.6s, color 0.6s;
+  }
+
+  .task-input::placeholder { color: var(--hint); }
+  .task-input:focus { border-color: var(--accent); }
+
+  .add-btn {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border-md);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 300;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: background 0.15s;
+  }
+
+  .add-btn:hover { background: var(--border); }
+
+  .task-list {
+    list-style: none;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .task-list::-webkit-scrollbar { width: 3px; }
+  .task-list::-webkit-scrollbar-thumb { background: var(--hint); border-radius: 2px; }
+
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .task-item:last-child { border-bottom: none; }
+
+  .task-cb {
+    width: 15px; height: 15px;
+    border: 0.5px solid var(--border-md);
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 1px;
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    background: transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .task-cb:checked { background: var(--accent); border-color: var(--accent); }
+  .task-cb:checked::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 1.5px;
+    width: 5px; height: 8px;
+    border: 1.5px solid #fff;
+    border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+
+  .task-text { flex: 1; color: var(--text); }
+  .task-text.done { text-decoration: line-through; color: var(--hint); }
+
+  .task-del {
+    font-size: 16px; line-height: 1;
+    color: var(--hint);
+    background: none; border: none;
+    cursor: pointer; padding: 0;
+    opacity: 0; transition: opacity 0.1s;
+  }
+
+  .task-item:hover .task-del { opacity: 1; }
+
+  /* ── Shared notes ── */
+  #notes-card {
+    grid-column: 3 / 4;
+    grid-row: 2 / 3;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #notes-area {
+    flex: 1;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.7;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    resize: none;
+    outline: none;
+    width: 100%;
+  }
+
+  #notes-area::placeholder { color: var(--hint); }
+
+  /* ── Mode indicator dot ── */
+  #mode-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+    margin-right: 6px;
+    opacity: 0.7;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Clock -->
+  <div class="card" id="clock-card">
+    <div id="time">00:00:00</div>
+    <div id="date-str">Loading...</div>
+  </div>
+
+  <!-- Weather -->
+  <div class="card" id="weather-card">
+    <div id="w-icon">—</div>
+    <div id="w-info">
+      <div class="label">London</div>
+      <div id="w-temp">—°C</div>
+      <div id="w-desc">Fetching...</div>
+      <div id="w-extra"></div>
+    </div>
+  </div>
+
+  <!-- Greeting -->
+  <div class="card" id="greeting-card">
+    <div id="greeting-text">Hey there 👋</div>
+  </div>
+
+  <!-- Ali tasks -->
+  <div class="card" id="ali-card">
+    <div class="task-header">
+      <span class="owner-badge badge-ali">Ali</span>
+      <span class="task-count" id="ali-count"></span>
+    </div>
+    <div class="task-input-row">
+      <input class="task-input" id="ali-input" type="text" placeholder="Add a task..." maxlength="80" />
+      <button class="add-btn" onclick="addTask('ali')">+</button>
+    </div>
+    <ul class="task-list" id="ali-list">
+      <li class="task-item">
+        <input type="checkbox" class="task-cb" onchange="toggleTask(this)" />
+        <span class="task-text">Stats homework</span>
+        <button class="task-del" onclick="removeTask(this)">×</button>
+      </li>
+      <li class="task-item">
+        <input type="checkbox" class="task-cb" onchange="toggleTask(this)" />
+        <span class="task-text">Practise card change</span>
+        <button class="task-del" onclick="removeTask(this)">×</button>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Sister tasks -->
+  <div class="card" id="sis-card">
+    <div class="task-header">
+      <span class="owner-badge badge-sis">Sister</span>
+      <span class="task-count" id="sis-count"></span>
+    </div>
+    <div class="task-input-row">
+      <input class="task-input" id="sis-input" type="text" placeholder="Add a task..." maxlength="80" />
+      <button class="add-btn" onclick="addTask('sis')">+</button>
+    </div>
+    <ul class="task-list" id="sis-list">
+      <li class="task-item">
+        <input type="checkbox" class="task-cb" onchange="toggleTask(this)" />
+        <span class="task-text">Example task — edit me!</span>
+        <button class="task-del" onclick="removeTask(this)">×</button>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Shared notes -->
+  <div class="card" id="notes-card">
+    <div class="label"><span id="mode-dot"></span>Shared notes</div>
+    <textarea id="notes-area" placeholder="Shopping list, reminders, anything…"></textarea>
+  </div>
+
+</div>
+
+<script>
+  /* ── Clock & date ── */
+  const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function updateClock(){
+    const now = new Date();
+    const h   = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    document.getElementById('time').textContent = pad(h)+':'+pad(m)+':'+pad(s);
+    document.getElementById('date-str').textContent =
+      DAYS[now.getDay()]+', '+now.getDate()+' '+MONTHS[now.getMonth()]+' '+now.getFullYear();
+    applyDayNight(h);
+    updateGreeting(h);
+  }
+
+  function applyDayNight(h){
+    const isNight = h >= 20 || h < 7;
+    document.body.classList.toggle('night', isNight);
+  }
+
+  function updateGreeting(h){
+    const name = 'Ali & Sis';
+    let period;
+    if(h >= 5  && h < 12) period = 'Good morning';
+    else if(h >= 12 && h < 17) period = 'Good afternoon';
+    else if(h >= 17 && h < 20) period = 'Good evening';
+    else period = 'Up late?';
+    const msgs = [
+      period+', <span>'+name+'</span> ✌️',
+      'Hope the desk\'s treating you well 🎯',
+      'What are we getting done today?',
+      'Smash the list, then relax 🃏',
+    ];
+    document.getElementById('greeting-text').innerHTML = msgs[h % msgs.length];
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ── Weather ── */
+  const WEATHER_ICONS = {
+    0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',
+    51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',
+    71:'🌨️',73:'🌨️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',
+    95:'⛈️',96:'⛈️',99:'⛈️',
+  };
+  const WEATHER_DESC = {
+    0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',
+    45:'Foggy',48:'Icy fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',
+    61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',75:'Heavy snow',
+    80:'Showers',81:'Heavy showers',82:'Violent showers',
+    95:'Thunderstorm',96:'Thunderstorm + hail',99:'Heavy thunderstorm',
+  };
+
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=51.51&longitude=-0.13&current_weather=true&forecast_days=1')
+    .then(r=>r.json())
+    .then(d=>{
+      const cw = d.current_weather;
+      const temp = Math.round(cw.temperature);
+      const code = cw.weathercode;
+      document.getElementById('w-icon').textContent  = WEATHER_ICONS[code] || '🌡️';
+      document.getElementById('w-temp').textContent  = temp+'°C';
+      document.getElementById('w-desc').textContent  = WEATHER_DESC[code] || 'Mixed';
+      document.getElementById('w-extra').textContent = 'Wind '+Math.round(cw.windspeed)+' km/h';
+    })
+    .catch(()=>{ document.getElementById('w-desc').textContent = 'No connection'; });
+
+  /* ── localStorage helpers ── */
+  function saveTasks(who){
+    const items = document.querySelectorAll('#'+who+'-list .task-item');
+    const data  = Array.from(items).map(li=>({
+      text: li.querySelector('.task-text').textContent,
+      done: li.querySelector('.task-cb').checked,
+    }));
+    localStorage.setItem('hub-tasks-'+who, JSON.stringify(data));
+  }
+
+  function saveNotes(){
+    localStorage.setItem('hub-notes', document.getElementById('notes-area').value);
+  }
+
+  function loadAll(){
+    /* tasks */
+    ['ali','sis'].forEach(who=>{
+      const raw = localStorage.getItem('hub-tasks-'+who);
+      if(!raw) return;
+      const data = JSON.parse(raw);
+      const list = document.getElementById(who+'-list');
+      list.innerHTML = '';
+      data.forEach(item=>{
+        const li = buildItem(item.text, who);
+        if(item.done){
+          li.querySelector('.task-cb').checked = true;
+          li.querySelector('.task-text').classList.add('done');
+        }
+        list.appendChild(li);
+      });
+      updateCount(who);
+    });
+
+    /* notes */
+    const notes = localStorage.getItem('hub-notes');
+    if(notes !== null) document.getElementById('notes-area').value = notes;
+  }
+
+  /* ── Tasks ── */
+  function buildItem(text, who){
+    const li  = document.createElement('li');
+    li.className = 'task-item';
+
+    const cb  = document.createElement('input');
+    cb.type      = 'checkbox';
+    cb.className = 'task-cb';
+    cb.onchange  = ()=>{ toggleTask(cb); saveTasks(who); updateCount(who); };
+
+    const sp  = document.createElement('span');
+    sp.className   = 'task-text';
+    sp.textContent = text;
+
+    const del = document.createElement('button');
+    del.className   = 'task-del';
+    del.textContent = '×';
+    del.onclick = ()=>{ li.remove(); saveTasks(who); updateCount(who); };
+
+    li.appendChild(cb);
+    li.appendChild(sp);
+    li.appendChild(del);
+    return li;
+  }
+
+  function addTask(who){
+    const inp  = document.getElementById(who+'-input');
+    const text = inp.value.trim();
+    if(!text) return;
+    document.getElementById(who+'-list').appendChild(buildItem(text, who));
+    inp.value = '';
+    saveTasks(who);
+    updateCount(who);
+  }
+
+  function toggleTask(cb){
+    cb.nextElementSibling.classList.toggle('done', cb.checked);
+  }
+
+  function updateCount(who){
+    const items = document.querySelectorAll('#'+who+'-list .task-item');
+    const done  = document.querySelectorAll('#'+who+'-list .task-cb:checked');
+    document.getElementById(who+'-count').textContent = done.length+'/'+items.length+' done';
+  }
+
+  /* ── Wire up inputs ── */
+  ['ali','sis'].forEach(who=>{
+    document.getElementById(who+'-input').addEventListener('keydown', e=>{
+      if(e.key==='Enter') addTask(who);
+    });
+  });
+
+  document.getElementById('notes-area').addEventListener('input', saveNotes);
+
+  /* ── Boot: load saved data, then wire static HTML items ── */
+  loadAll();
+
+  /* Wire any tasks left in HTML after loadAll (only if localStorage was empty) */
+  document.querySelectorAll('.task-item').forEach(li=>{
+    const who = li.closest('ul').id.replace('-list','');
+    li.querySelector('.task-cb').onchange = function(){
+      toggleTask(this); saveTasks(who); updateCount(who);
+    };
+    li.querySelector('.task-del').onclick = function(){
+      li.remove(); saveTasks(who); updateCount(who);
+    };
+  });
+
+  ['ali','sis'].forEach(who=> updateCount(who));
+</script>
+
+</body>
+</html>
